@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Thi Sát Hạch CNTT - Đảo Đáp Án Ngẫu Nhiên</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h1 {
+            text-align: center;
+            color: #0d6efd;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            font-size: 22px;
+        }
+        .question-block {
+            background: #fafafa;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid #0d6efd;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-label:hover {
+            background: #f1f7ff;
+            border-color: #0d6efd;
+        }
+        .option-label input {
+            margin-right: 12px;
+            transform: scale(1.2);
+        }
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .btn {
+            flex: 1;
+            padding: 15px;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-transform: uppercase;
+        }
+        .btn-submit { background: #0d6efd; }
+        .btn-submit:hover { background: #0b5ed7; }
+        
+        .btn-retry-failed { 
+            background: #dc3545; 
+            display: none; 
+        }
+        .btn-retry-failed:hover { background: #bb2d3b; }
+
+        .result-box {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #e2e3e5;
+            border: 2px solid #6c757d;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #383d41;
+        }
+        .correct-answer {
+            background: #d1e7dd !important;
+            border-color: #198754 !important;
+            font-weight: bold;
+            color: #0f5132;
+        }
+        .wrong-answer {
+            background: #f8d7da !important;
+            border-color: #dc3545 !important;
+            color: #842029;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>BỘ CÂU HỎI ÔN THI SÁT HẠCH CNTT (TỰ ĐỘNG ĐẢO ĐÁP ÁN)</h1>
+    <div id="quiz"></div>
+    
+    <div id="result" class="result-box"></div>
+
+    <div class="action-buttons">
+        <button class="btn btn-submit" id="submit-btn" onclick="checkAnswers()">Nộp bài & Xem kết quả</button>
+        <button class="btn btn-retry-failed" id="retry-btn" onclick="filterWrongQuestions()">Làm lại các câu sai</button>
+    </div>
+</div>
+
+<script>
+// Dữ liệu câu hỏi gốc với đáp án chính xác
+const quizData = [
+    {
+        q: "Trong MS Excel, giả sử tại ô B5 có công thức = A1+$B$2+C$3. Sau khi sao chép công thức đó từ ô B5 đến ô D8 sẽ có công thức",
+        a: ["= A4 + $B$2 + C$3", "= Báo lỗi", "= C1 + $B$2 + E$3", "= C4 + $B$2 + E$3"],
+        correct: 3
+    },
+    {
+        q: "Loại phần mềm độc hại nào phải tự gắn vào một chương trình hiện hành?",
+        a: ["Trojan", "Worms", "Security Threads", "Virus"],
+        correct: 3
+    },
+    {
+        q: "Máy tính đang kết nối Internet, sử dụng siêu liên kết (Hyperlink) trong MS PowerPoint sẽ cho phép người dùng liên kết đến:",
+        a: ["Chỉ các slide đã có trong giáo án đang soạn thảo.", "Chỉ các tập tin có sẵn trong các ổ đĩa của máy tính đang soạn thảo.", "Tất cả các tập tin, các slide đã có trong máy và các trang Web.", "Chỉ các trang Web có trên mạng."],
+        correct: 2
+    },
+    {
+        q: "Câu nào sau đây sai? Khi nhập dữ liệu vào bảng tính Excel thì:",
+        a: ["Dữ liệu kiểu ngày tháng sẽ mặc nhiên căn thẳng lề phải", "Dữ liệu kiểu số sẽ mặc nhiên căn thẳng lề trái", "Dữ liệu kiểu thời gian sẽ mặc nhiên căn thẳng lề phải", "Dữ liệu kiểu kí tự sẽ mặc nhiên căn thẳng lề trái"],
+        correct: 1
+    },
+    {
+        q: "Cái gì có thể giảm khi máy tính được kết nối mạng?",
+        a: ["Sức mạnh xử lý của máy tính", "Dung lượng lưu trữ tập tin", "Khả năng giao tiếp", "Quyền tự chủ và riêng tư"],
+        correct: 3
+    },
+    {
+        q: "Thiết bị xuất chuẩn của máy tính là:",
+        a: ["Máy in", "Màn hình", "Bàn phím.", "Con chuột."],
+        correct: 1
+    },
+    {
+        q: "Cho biết kết quả của công thức sau đây: =AND(15>=3, 12>=13, 28>=26)",
+        a: ["Cho kết quả khác", "2", "FALSE", "TRUE"],
+        correct: 2
+    },
+    {
+        q: "Hãy cho biết giao thức truyền thông điện tử là gì?",
+        a: ["Một tập hợp các tiêu chuẩn hoặc quy định cho phép các máy tính giao tiếp", "Một tập các chương trình máy tính, thường là phần mềm ứng dụng, có chức năng tương tự nhau", "Một tập hợp các quy ước xã hội để tạo điều kiện tương tác qua mạng", "Một phương pháp hiệu quả để giải quyết một vấn đề bằng cách sử dụng một tập các hướng dẫn"],
+        correct: 0
+    },
+    {
+        q: "Trong Microsoft Word, tổ hợp phím Ctrl + E dùng để:",
+        a: ["Canh trái cho đoạn văn bản đã chọn.", "Canh giữa cho đoạn văn bản đã chọn", "Mở cửa sổ tìm kiếm văn bản của Microsoft Word", "Mở tập tin văn bản."],
+        correct: 1
+    },
+    {
+        q: "Trong MS PowerPoint, chọn cách in nào sau đây cho phép in nhiều slide trên 1 trang giấy",
+        a: ["Print Layout", "Scale to fit paper", "Frame Slide", "Handouts"],
+        correct: 3
+    },
+    {
+        q: "Khi đang làm việc với Excel, tổ hợp phím nào cho phép ngay lập tức đưa con trỏ về ô đầu tiên (ô A1) của bảng tính ?",
+        a: ["Shift+Ctrl+Home", "Alt+Home", "Ctrl+Home", "Shift+Home"],
+        correct: 2
+    },
+    {
+        q: "Nội dung sau đây sẽ an toàn nhất khi trao đổi thông tin qua thư điện tử",
+        a: ["tên truy cập và mật khẩu vào trang web trả tiền", "số thẻ tín dụng", "thông tin cá nhân", "URL trang web miễn phí"],
+        correct: 3
+    },
+    {
+        q: "Các loại sau đây của phần mềm sẽ là thích hợp để giữ khách hàng hồ sơ thanh toán hóa đơn hàng tháng tại một công ty thẻ tín dụng?",
+        a: ["Powerpoint", "Bảng tính", "Cơ sở dữ liệu", "Xử lý văn bản"],
+        correct: 2
+    },
+    {
+        q: "Khi nào bạn nên lên lịch quét virus ?",
+        a: ["Khi bạn bắt đầu thấy một số thông báo lỗi.", "Vào cuối mỗi tuần.", "Mỗi khi bạn tắt máy tính.", "Bất cứ khi nào bạn khởi động máy tính."],
+        correct: 0
+    },
+    {
+        q: "Chế độ view nào sau đây không phải của PowerPoint?",
+        a: ["Slide Show View", "Reading View", "Presentation View", "Normal View"],
+        correct: 2
+    },
+    {
+        q: "Điều nào sau đây rất có thể là một lợi ích của việc nâng cấp?",
+        a: ["Ít thời gian đào tạo", "Chi phí thấp hơn", "Các tính năng mới", "Yêu cầu phần cứng thấp hơn"],
+        correct: 2
+    },
+    {
+        q: "Khả năng xử lý của máy tính phụ thuộc vào:",
+        a: ["Tốc độ CPU, dung lượng bộ nhớ RAM, Dung lượng và tốc độ ổ cứng.", "Hiện tượng phân mảnh đĩa.", "Tất cả các yếu tố", "Yếu tố đa nhiệm."],
+        correct: 2
+    },
+    {
+        q: "Trong MS Word, muốn lưu văn bản với một tên khác, ta thực hiện:",
+        a: ["Nhấn phím F12", "Home; Save As", "File; Rename", "Ctrl + S"],
+        correct: 0
+    },
+    {
+        q: "Thiết bị nào sau đây được gọi là thiết bị nhập chuẩn:",
+        a: ["Máy in", "Bàn phím", "Máy Scan", "Con chuột"],
+        correct: 1
+    },
+    {
+        q: "Trong Excel hàm TODAY() trả về:",
+        a: ["Số năm của biến ngày tháng date", "Ngày tháng hiện tại của hệ thống", "Số ngày trong tháng của biến ngày tháng date", "Số tháng trong năm của biến ngày tháng date"],
+        correct: 1
+    },
+    {
+        q: "Bạn bấm nút Reset khi máy tính bạn bị treo khi bạn cố mở một file tài liệu rất lớn. Để đảm bảo là các lỗi sẽ được sửa chữa, bạn nên chạy ứng dụng nào sau đây ngay khi vừa khởi động lại máy xong?",
+        a: ["ScanDisk.", "DriveSpace.", "Format Disk.", "Disk Defragmenter"],
+        correct: 0
+    },
+    {
+        q: "file .Zip là gì?",
+        a: ["file back up.", "file chứa virus.", "file của chương trình chống viris (anti-virus)", "file nén (compressed file)."],
+        correct: 3
+    },
+    {
+        q: "Cho biết kết quả của công thức sau đây: AND(5>=0, 2>=3, 8>=6)",
+        a: ["FALSE", "2", "TRUE", "Cho kết quả khác"],
+        correct: 0
+    },
+    {
+        q: "Loại truyền thông nào là thích hợp nhất cho thư mà yêu cầu dấu vết giấy tờ",
+        a: ["Tin nhắn tức thời", "Thư điện tử", "Tin nhắn văn bản", "Hội nghị trực tuyến"],
+        correct: 1
+    },
+    {
+        q: "Trong khi làm việc với Excel, để nhập vào công thức tính toán cho một ô, trước hết ta phải gõ:",
+        a: ["Dấu đô la ($)", "Dấu bằng (=)", "Dấu hai chấm (:)", "Dấu chấm hỏi (?)"],
+        correct: 1
+    },
+    {
+        q: "Trong MS Word, để canh giữa 1 đoạn văn bản, người ta chọn đoạn văn bản và nhấn tổ hợp phím nào sau đây:",
+        a: ["Ctrl + C", "Alt + E", "Ctrl + E", "Ctrl + J"],
+        correct: 2
+    },
+    {
+        q: "Trong khi làm việc với Word, tổ hợp phím tắt nào sau đây cho phép chọn tất cả văn bản đang soạn thảo:",
+        a: ["Ctrl + A", "Ctrl + All", "Ctrl + F", "Alt + A"],
+        correct: 0
+    },
+    {
+        q: "Sử dụng chức năng nào để tạo một file PowerPoint mới từ 1 file PowerPoint có sẵn?",
+        a: ["Chức năng New trong tab File", "Chức năng Save As trong tab File", "Chức năng Save trong tab File", "Chức năng Save & Send trong tab File"],
+        correct: 1
+    },
+    {
+        q: "Cách tốt nhất để tắt máy tính là gì?",
+        a: ["Nhấn công tắc nguồn trên thùng máy.", "Chọn Shut down từ nút Start và để cho nó hoàn tất quá trình.", "Nhấn tổ hợp phím CTRL+ALT+DELETE hai lần", "Nhấn ESC."],
+        correct: 1
+    },
+    {
+        q: "Thành phần phần cứng nào bảo vệ máy tính của bạn khỏi nguy hại do điện khi chuyển giữa các hệ thống điện.",
+        a: ["Bộ triệt sóng", "Bộ nguồn", "Bộ lưu điện UPS", "Bộ chuyển đổi"],
+        correct: 2
+    },
+    {
+        q: "Trong MS Word, muốn gõ các chỉ số trong công thức hóa học H<sub>2</sub>SO<sub>4</sub>, ta chọn chức năng:",
+        a: ["Nhấn tổ hợp phím Ctrl + Shift + =", "Symbol", "Superscript", "Subscript"],
+        correct: 3
+    }
+];
+
+// Mảng trung gian lưu cấu trúc đáp án sau khi đã xáo trộn
+let shuffledQuizData = [];
+let wrongQuestionIndexes = [];
+
+// Hàm xáo trộn mảng đáp án nhưng vẫn giữ vết đáp án đúng
+function prepareQuizData() {
+    shuffledQuizData = quizData.map((item) => {
+        // Tạo một mảng các đối tượng chứa text đáp án và cờ kiểm tra đúng/sai
+        let optionsWithMeta = item.a.map((optionText, index) => {
+            return { text: optionText, isCorrect: index === item.correct };
+        });
+
+        // Trộn ngẫu nhiên mảng đáp án này (Thuật toán Fisher-Yates)
+        for (let i = optionsWithMeta.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [optionsWithMeta[i], optionsWithMeta[j]] = [optionsWithMeta[j], optionsWithMeta[i]];
+        }
+
+        // Tìm lại xem sau khi trộn thì đáp án đúng đang nằm ở vị trí index mấy
+        let newCorrectIndex = optionsWithMeta.findIndex(opt => opt.isCorrect);
+
+        return {
+            q: item.q,
+            a: optionsWithMeta.map(opt => opt.text),
+            correct: newCorrectIndex
+        };
+    });
+}
+
+// Hàm render câu hỏi lên giao diện
+function loadQuiz() {
+    const quizContainer = document.getElementById('quiz');
+    let output = '';
+
+    shuffledQuizData.forEach((item, qIndex) => {
+        const questionNumber = qIndex + 87; 
+        output += `
+            <div class="question-block" id="q-block-${qIndex}">
+                <div class="question-text">Câu ${questionNumber}: ${item.q}</div>
+                <div class="options">
+        `;
+        
+        item.a.forEach((option, oIndex) => {
+            const prefix = String.fromCharCode(97 + oIndex); // a, b, c, d
+            output += `
+                <label class="option-label" id="label-${qIndex}-${oIndex}">
+                    <input type="radio" name="question${qIndex}" value="${oIndex}">
+                    ${prefix}. ${option}
+                </label>
+            `;
+        });
+
+        output += `
+                </div>
+            </div>
+        `;
+    });
+
+    quizContainer.innerHTML = output;
+}
+
+// Hàm chấm điểm
+function checkAnswers() {
+    let score = 0;
+    wrongQuestionIndexes = []; 
+
+    shuffledQuizData.forEach((item, qIndex) => {
+        const block = document.getElementById(`q-block-${qIndex}`);
+        if (block.style.display === 'none') return; 
+
+        const selected = document.querySelector(`input[name="question${qIndex}"]:checked`);
+        
+        item.a.forEach((_, oIndex) => {
+            document.getElementById(`label-${qIndex}-${oIndex}`).classList.remove('correct-answer', 'wrong-answer');
+        });
+
+        // Luôn tô màu xanh cho đáp án đúng
+        document.getElementById(`label-${qIndex}-${item.correct}`).classList.add('correct-answer');
+
+        if (selected) {
+            const answerIndex = parseInt(selected.value);
+            if (answerIndex === item.correct) {
+                score++;
+            } else {
+                document.getElementById(`label-${qIndex}-${answerIndex}`).classList.add('wrong-answer');
+                wrongQuestionIndexes.push(qIndex);
+            }
+        } else {
+            wrongQuestionIndexes.push(qIndex); // Không chọn coi như sai
+        }
+    });
+
+    const totalQuestionsInTurn = shuffledQuizData.length - (shuffledQuizData.length - document.querySelectorAll('.question-block:not([style*="display: none"])').length);
+    const resultBox = document.getElementById('result');
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `Kết quả lượt này: Đúng ${score}/${totalQuestionsInTurn} câu!`;
+
+    const retryBtn = document.getElementById('retry-btn');
+    if (wrongQuestionIndexes.length > 0) {
+        retryBtn.style.display = 'block';
+    } else {
+        retryBtn.style.display = 'none';
+        resultBox.innerHTML += " 🎉 Tuyệt vời! Bạn đã trả lời đúng hết toàn bộ câu hỏi!";
+    }
+    
+    resultBox.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Hàm lọc câu sai VÀ tiến hành đảo lại đáp án của riêng câu sai đó
+function filterWrongQuestions() {
+    shuffledQuizData.forEach((item, qIndex) => {
+        const block = document.getElementById(`q-block-${qIndex}`);
+        
+        if (wrongQuestionIndexes.includes(qIndex)) {
+            block.style.display = 'block';
+
+            // Tiến hành đảo lại đáp án một lần nữa cho riêng câu bị sai này để tăng độ khó
+            let currentOptions = item.a.map((text, idx) => {
+                return { text: text, isCorrect: idx === item.correct };
+            });
+            for (let i = currentOptions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentOptions[i], currentOptions[j]] = [currentOptions[j], currentOptions[i]];
+            }
+            item.a = currentOptions.map(o => o.text);
+            item.correct = currentOptions.findIndex(o => o.isCorrect);
+
+            // Re-render riêng phần nội dung options của câu sai đó
+            const optionsContainer = block.querySelector('.options');
+            let optionsHTML = '';
+            item.a.forEach((option, oIndex) => {
+                const prefix = String.fromCharCode(97 + oIndex);
+                optionsHTML += `
+                    <label class="option-label" id="label-${qIndex}-${oIndex}">
+                        <input type="radio" name="question${qIndex}" value="${oIndex}">
+                        ${prefix}. ${option}
+                    </label>
+                `;
+            });
+            optionsContainer.innerHTML = optionsHTML;
+
+        } else {
+            // Ẩn câu đúng
+            block.style.display = 'none';
+        }
+    });
+
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('retry-btn').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Khởi chạy ứng dụng
+prepareQuizData();
+loadQuiz();
+</script>
+
+</body>
+</html>
